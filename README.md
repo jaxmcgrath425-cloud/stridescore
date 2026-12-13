@@ -49,10 +49,13 @@ Checkpoint thresholds. `null` means you haven't supplied a value yet, and the De
 | Checkpoint | Measurement | Unit |
 | --- | --- | --- |
 | `heel_flick` | Sideways heel travel relative to the toe point in the frames before toe-off, normalized by hip width. Positive = heel moves outward. | % hip width |
-| `ankle_support` | Rear-view angle between shin line (knee to ankle) and heel line (ankle to heel) at mid-stance. Negative = ankle caving inward. | degrees |
+| `ankle_support` | Rear-view tilt of the heel line (ankle to heel) away from the shin line (knee to ankle) at mid-stance. 0 = stacked (neutral, GOATA). Negative = rolling in (pronation), positive = rolling out (supination); both are WOATA. | degrees |
 | `bow` (beta, `enabled: false`) | Knee's sideways offset outside the straight hip-to-ankle line at mid-stance, normalized by leg length. Positive = bowed. | % leg length |
 
-`direction: "higher_is_better"` means value >= `good` is good, value >= `partial` is partial, anything else is bad. `overall_verdict.rule` is yours to define.
+Rating directions:
+
+- `higher_is_better`: value >= `good` is good, value >= `partial` is partial, anything else is bad.
+- `closest_to_target`: the distance from `target` is compared instead. Distance <= `good` is good, distance <= `partial` is partial, anything else is bad. Used for ankle support, where rolling in or out are both off neutral. `overall_verdict.rule` is yours to define.
 
 ### `src/config/app.json`
 

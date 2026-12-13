@@ -19,6 +19,7 @@ export default function ConfigDebug() {
           <Row k="good" v={c.good} unit={c.unit} />
           <Row k="partial" v={c.partial} unit={c.unit} />
           <Row k="direction" v={c.direction} />
+          {"target" in c && <Row k="target" v={c.target} unit={c.unit} />}
         </div>
       ))}
       <div className="rounded-xl bg-panel-2 p-3"><Row k="overall rule" v={scoring.overall_verdict.rule} /></div>

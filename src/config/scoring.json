@@ -10,8 +10,9 @@
     },
     "ankle_support": {
       "label": "Ankle support",
-      "measurement": "Rear-view angle between the shin line (knee to ankle) and the heel line (ankle to heel) at mid-stance. Negative = ankle caving inward.",
-      "direction": "higher_is_better",
+      "measurement": "Rear-view tilt of the heel line (ankle to heel) away from the shin line (knee to ankle) at mid-stance. 0 = stacked (neutral). Negative = rolling inward (pronation), positive = rolling outward (supination). Both directions count against the rating.",
+      "direction": "closest_to_target",
+      "target": 0,
       "good": null,
       "partial": null,
       "unit": "degrees"
@@ -26,5 +27,7 @@
       "unit": "% leg length"
     }
   },
-  "overall_verdict": { "rule": null }
+  "overall_verdict": {
+    "rule": null
+  }
 }
