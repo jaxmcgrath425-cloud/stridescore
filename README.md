@@ -50,6 +50,7 @@ Checkpoint thresholds. `null` means you haven't supplied a value yet, and the De
 | --- | --- | --- |
 | `heel_flick` | Sideways heel travel relative to the toe point in the frames before toe-off, normalized by hip width. Positive = heel moves outward. | % hip width |
 | `ankle_support` | Rear-view tilt of the heel line (ankle to heel) away from the shin line (knee to ankle) at mid-stance. 0 = stacked (neutral, GOATA). Negative = rolling in (pronation), positive = rolling out (supination); both are WOATA. | degrees |
+| `knee_direction` (beta, `enabled: false`) | Rear-view proxy for knee pointing: knee's sideways offset from the line above the toe point at mid-stance, normalized by hip width. Positive = knee inside the toe line (points in). | % hip width |
 | `bow` (beta, `enabled: false`) | Knee's sideways offset outside the straight hip-to-ankle line at mid-stance, normalized by leg length. Positive = bowed. | % leg length |
 
 Rating directions:

@@ -25,6 +25,15 @@
       "good": null,
       "partial": null,
       "unit": "% leg length"
+    },
+    "knee_direction": {
+      "label": "Knee direction",
+      "enabled": false,
+      "measurement": "Rear-view proxy for where the knee points: at mid-stance, sideways offset of the knee from the vertical line above the toe point, as % of hip width. Positive = knee sits inside the toe line (points in, GOATA). Negative = knee outside the toe line (points out, WOATA). Beta: rough 2D proxy for a rotation.",
+      "direction": "higher_is_better",
+      "good": null,
+      "partial": null,
+      "unit": "% hip width"
     }
   },
   "overall_verdict": {

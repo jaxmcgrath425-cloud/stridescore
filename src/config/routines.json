@@ -1,15 +1,93 @@
 {
   "_note": "PLACEHOLDER CONTENT ONLY. Real routines will be supplied and reviewed by a qualified professional.",
   "heel_flick": [
-    { "id": "hf-1", "title": "Placeholder routine A", "duration": "5 min", "steps": ["Placeholder step 1", "Placeholder step 2", "Placeholder step 3"], "demo_video": null },
-    { "id": "hf-2", "title": "Placeholder routine B", "duration": "3 min", "steps": ["Placeholder step 1", "Placeholder step 2"], "demo_video": null }
+    {
+      "id": "hf-1",
+      "title": "Placeholder routine A",
+      "duration": "5 min",
+      "steps": [
+        "Placeholder step 1",
+        "Placeholder step 2",
+        "Placeholder step 3"
+      ],
+      "demo_video": null
+    },
+    {
+      "id": "hf-2",
+      "title": "Placeholder routine B",
+      "duration": "3 min",
+      "steps": [
+        "Placeholder step 1",
+        "Placeholder step 2"
+      ],
+      "demo_video": null
+    }
   ],
   "ankle_support": [
-    { "id": "as-1", "title": "Placeholder routine A", "duration": "5 min", "steps": ["Placeholder step 1", "Placeholder step 2", "Placeholder step 3"], "demo_video": null },
-    { "id": "as-2", "title": "Placeholder routine B", "duration": "4 min", "steps": ["Placeholder step 1", "Placeholder step 2"], "demo_video": null }
+    {
+      "id": "as-1",
+      "title": "Placeholder routine A",
+      "duration": "5 min",
+      "steps": [
+        "Placeholder step 1",
+        "Placeholder step 2",
+        "Placeholder step 3"
+      ],
+      "demo_video": null
+    },
+    {
+      "id": "as-2",
+      "title": "Placeholder routine B",
+      "duration": "4 min",
+      "steps": [
+        "Placeholder step 1",
+        "Placeholder step 2"
+      ],
+      "demo_video": null
+    }
   ],
   "bow": [
-    { "id": "bw-1", "title": "Placeholder routine A", "duration": "5 min", "steps": ["Placeholder step 1", "Placeholder step 2"], "demo_video": null },
-    { "id": "bw-2", "title": "Placeholder routine B", "duration": "3 min", "steps": ["Placeholder step 1", "Placeholder step 2"], "demo_video": null }
+    {
+      "id": "bw-1",
+      "title": "Placeholder routine A",
+      "duration": "5 min",
+      "steps": [
+        "Placeholder step 1",
+        "Placeholder step 2"
+      ],
+      "demo_video": null
+    },
+    {
+      "id": "bw-2",
+      "title": "Placeholder routine B",
+      "duration": "3 min",
+      "steps": [
+        "Placeholder step 1",
+        "Placeholder step 2"
+      ],
+      "demo_video": null
+    }
+  ],
+  "knee_direction": [
+    {
+      "id": "kd-1",
+      "title": "Placeholder routine A",
+      "duration": "5 min",
+      "steps": [
+        "Placeholder step 1",
+        "Placeholder step 2"
+      ],
+      "demo_video": null
+    },
+    {
+      "id": "kd-2",
+      "title": "Placeholder routine B",
+      "duration": "3 min",
+      "steps": [
+        "Placeholder step 1",
+        "Placeholder step 2"
+      ],
+      "demo_video": null
+    }
   ]
 }
