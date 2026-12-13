@@ -11,8 +11,8 @@ All pose tracking runs on the device in the browser. Raw video is never uploaded
 | Project setup, design system, PWA shell | done |
 | Home, filming guide, record or import | done |
 | On-device pose tracking + landmark overlay replay | done |
-| Smoothing, step detection, measurements, ratings | next |
-| Quality gate | planned |
+| Smoothing, step detection, measurements, ratings, results screen | done |
+| Quality gate | next |
 | Results, score card, routines, history | planned |
 | Claude feedback proxy | planned |
 | Evaluation tool | planned |
@@ -37,6 +37,23 @@ Camera recording on iPhone needs HTTPS, so test on a phone through a deployed pr
 - **Pose model:** MediaPipe Pose Landmarker (`@mediapipe/tasks-vision`), full model, in `public/models/`. It gives 33 landmarks including each **heel** (29, 30) and **toe tip** (31, 32), which the checkpoints need. Apple Vision was ruled out: it only exposes the ankle and doesn't run in a browser.
 - **Frame sampling:** `src/pose/processVideo.ts` seeks through the clip at `pose.sample_fps`, so every sampled frame is processed no matter how fast the device is.
 - **Main person:** when several people are detected, the largest one is tracked and the frame is counted for the quality gate.
+
+## Analysis
+
+Code lives in `src/analysis/` and is plain functions, unit-tested with a synthetic walker (`synthetic.ts`).
+
+1. **Smoothing** (`smooth.ts`): points below `min_landmark_visibility` are dropped, gaps up to `max_gap_fill_s` are filled, then a centered moving average of `smoothing_window_s` is applied. Coordinates are converted to pixels.
+2. **Steps** (`steps.ts`): each foot's speed is measured in hip-widths per second. A planted foot is nearly still on a static camera, so stance = frames slower than `stance_speed_fraction` x that foot's fast (90th percentile) speed, lasting at least `min_stance_s`. The last stance frame is toe-off. Mid-stance is the `mid_stance_fraction` slice of the stance.
+3. **Measurements** (`measures.ts`): one value per step per checkpoint. "Outward" is worked out from the hips, so mirrored videos give the same answers.
+4. **Ratings** (`rate.ts`): every step is rated from `scoring.json`, then combined per leg (`aggregation.per_leg`: `majority` or `worst`) and across legs (`aggregation.combine_legs`).
+5. **Overall** (`overall.ts`): from `overall_verdict.rule`. Supported shape:
+
+```json
+{ "type": "points", "points": { "good": 2, "partial": 1, "bad": 0 },
+  "verdicts": [ { "min_score": 80, "label": "..." }, { "min_score": 0, "label": "..." } ] }
+```
+
+Score = points earned / points possible across enabled checkpoints, 0 to 100. These numbers are an example of the shape only.
 
 ## Configuration
 

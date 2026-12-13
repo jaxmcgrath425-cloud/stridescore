@@ -1,6 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { COLORS, drawPose, frameAt } from "../pose/draw";
-import { L } from "../pose/landmarks";
+import { COLORS, drawMarkers, drawPose, frameAt, type Marker } from "../pose/draw";
+import { L, LEG } from "../pose/landmarks";
+import { analyze } from "../analysis/analyze";
+import type { Analysis, AnalysisSettings, ScoringConfig } from "../analysis/types";
+import scoring from "../config/scoring.json";
+import appConfig from "../config/app.json";
+import { CheckpointCard, OverallCard, fmt } from "../components/Results";
 import type { PoseTrack } from "../pose/types";
 import { TopBar } from "../components/ui";
 import ConfigDebug from "../components/ConfigDebug";
@@ -18,6 +23,14 @@ export default function Replay({ file, track, onBack }: { file: File; track: Pos
   const [speed, setSpeed] = useState(0.5);
   const [time, setTime] = useState(0);
   const [showDebug, setShowDebug] = useState(false);
+
+  const analysis = useMemo<Analysis | { error: string }>(() => {
+    try {
+      return analyze(track, scoring as ScoringConfig, appConfig.analysis as AnalysisSettings);
+    } catch (e) {
+      return { error: e instanceof Error ? e.message : "Analysis failed." };
+    }
+  }, [track]);
 
   const stats = useMemo(() => {
     const n = track.frames.length || 1;
@@ -39,14 +52,17 @@ export default function Replay({ file, track, onBack }: { file: File; track: Pos
         const ctx = c.getContext("2d")!;
         ctx.clearRect(0, 0, w, h);
         const f = frameAt(track.frames, v.currentTime);
-        if (f?.landmarks) drawPose(ctx, f.landmarks, w, h);
+        if (f?.landmarks) {
+          drawPose(ctx, f.landmarks, w, h);
+          if (!("error" in analysis)) drawMarkers(ctx, markersAt(analysis, f.landmarks, v.currentTime), w, h);
+        }
         setTime(v.currentTime);
       }
       raf = requestAnimationFrame(draw);
     };
     raf = requestAnimationFrame(draw);
     return () => cancelAnimationFrame(raf);
-  }, [track]);
+  }, [track, analysis]);
 
   useEffect(() => { if (videoRef.current) videoRef.current.playbackRate = speed; }, [speed]);
 
@@ -65,7 +81,7 @@ export default function Replay({ file, track, onBack }: { file: File; track: Pos
 
   return (
     <div className="safe-bottom min-h-dvh">
-      <TopBar title="Body tracking" onBack={onBack}
+      <TopBar title="Results" onBack={onBack}
         right={<button type="button" onClick={() => setShowDebug((s) => !s)} className="text-xs font-semibold text-mute">{showDebug ? "Close" : "Debug"}</button>} />
 
       <div className="px-4">
@@ -114,9 +130,14 @@ export default function Replay({ file, track, onBack }: { file: File; track: Pos
           </p>
         )}
 
-        <div className="mt-4 rounded-2xl border border-line bg-panel p-4 text-sm text-mute">
-          Checkpoint scoring comes next. This screen shows that body tracking works on your video.
-        </div>
+        {"error" in analysis ? (
+          <p className="mt-4 rounded-2xl border border-bad/30 bg-bad/10 p-4 text-sm text-bad">{analysis.error}</p>
+        ) : (
+          <div className="mt-4 space-y-3">
+            <OverallCard analysis={analysis} />
+            {analysis.checkpoints.filter((c) => c.enabled || showDebug).map((c) => <CheckpointCard key={c.key} c={c} />)}
+          </div>
+        )}
 
         {showDebug && <ConfigDebug />}
       </div>
@@ -139,4 +160,19 @@ function Stat({ label, value }: { label: string; value: string }) {
       <div className="text-[11px] text-mute">{label}</div>
     </div>
   );
+}
+
+/** Labels shown on the replay for steps whose toe-off is within ~0.3 s of now. */
+function markersAt(a: Analysis, pts: { x: number; y: number }[], t: number): Marker[] {
+  const out: Marker[] = [];
+  for (const c of a.checkpoints) {
+    if (!c.enabled) continue;
+    for (const s of c.steps) {
+      if (s.value === null || Math.abs(s.t - t) > 0.3) continue;
+      const leg = LEG[s.side];
+      const at = c.key === "heel_flick" ? pts[leg.heel] : c.key === "ankle_support" ? pts[leg.ankle] : pts[leg.knee];
+      if (at) out.push({ x: at.x, y: at.y, label: `${c.label} ${fmt(s.value, c.unit)}`, rating: s.rating });
+    }
+  }
+  return out;
 }

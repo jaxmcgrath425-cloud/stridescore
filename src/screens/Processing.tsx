@@ -15,7 +15,9 @@ export default function Processing({ file, onDone, onCancel }: { file: File; onD
 
   useEffect(() => {
     const ctrl = new AbortController();
-    processVideo(file, setProgress, ctrl.signal)
+    // Dev-only hook so UI tests can inject a known pose track instead of running the model.
+    const injected = import.meta.env.DEV ? (window as { __STRIDE_TEST_TRACK__?: PoseTrack }).__STRIDE_TEST_TRACK__ : undefined;
+    (injected ? Promise.resolve(injected) : processVideo(file, setProgress, ctrl.signal))
       .then((t) => { if (!ctrl.signal.aborted) onDone(t); })
       .catch((e: unknown) => {
         if (ctrl.signal.aborted) return;

@@ -49,3 +49,58 @@ export function drawPose(ctx: CanvasRenderingContext2D, pts: Point[], w: number,
     ctx.stroke();
   }
 }
+
+export const RATING_COLORS: Record<string, string> = {
+  good: "#3ddc84",
+  partial: "#ffc53d",
+  bad: "#ff5a5f",
+  not_configured: "#ffffff",
+};
+
+export interface Marker {
+  /** Normalized position in the frame. */
+  x: number;
+  y: number;
+  label: string;
+  rating: string | null;
+}
+
+/** Circles and labels for the checkpoints judged near the current moment. */
+export function drawMarkers(ctx: CanvasRenderingContext2D, markers: Marker[], w: number, h: number) {
+  const s = Math.max(w, h) / 400;
+  ctx.font = `600 ${11 * s}px -apple-system, BlinkMacSystemFont, sans-serif`;
+  ctx.textBaseline = "middle";
+  const th = 20 * s, gap = 4 * s;
+
+  for (const m of markers) {
+    ctx.strokeStyle = RATING_COLORS[m.rating ?? "not_configured"];
+    ctx.lineWidth = 2.5 * s;
+    ctx.beginPath();
+    ctx.arc(m.x * w, m.y * h, 11 * s, 0, Math.PI * 2);
+    ctx.stroke();
+  }
+
+  // Lay labels out top to bottom so they never overlap, with a thin leader line to their circle.
+  let nextTop = 4 * s;
+  for (const m of [...markers].sort((a, b) => a.y - b.y)) {
+    const color = RATING_COLORS[m.rating ?? "not_configured"];
+    const x = m.x * w, y = m.y * h;
+    const tw = ctx.measureText(m.label).width + 14 * s;
+    const top = Math.min(h - th - 4 * s, Math.max(nextTop, y - th / 2));
+    nextTop = top + th + gap;
+    let lx = x + 22 * s;
+    if (lx + tw > w - 4 * s) lx = x - 22 * s - tw;
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 1.5 * s;
+    ctx.beginPath();
+    ctx.moveTo(x + (lx > x ? 11 : -11) * s, y);
+    ctx.lineTo(lx > x ? lx : lx + tw, top + th / 2);
+    ctx.stroke();
+    ctx.fillStyle = "rgba(11,15,14,0.85)";
+    ctx.beginPath();
+    ctx.roundRect(lx, top, tw, th, th / 2);
+    ctx.fill();
+    ctx.fillStyle = color;
+    ctx.fillText(m.label, lx + 7 * s, top + th / 2);
+  }
+}
