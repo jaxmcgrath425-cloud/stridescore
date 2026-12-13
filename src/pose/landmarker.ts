@@ -50,3 +50,10 @@ export function getLandmarker(): Promise<PoseLandmarker> {
   }
   return instance;
 }
+
+/** Drops the current landmarker (e.g. after a MediaPipe graph error) so the next run starts clean. */
+export function resetLandmarker() {
+  const old = instance;
+  instance = null;
+  old?.then((l) => l.close()).catch(() => undefined);
+}

@@ -30,9 +30,12 @@ export default function Processing({ file, onDone, onCancel }: { file: File; onD
       .then((t) => { if (!ctrl.signal.aborted) onDone(t); })
       .catch((e: unknown) => {
         if (ctrl.signal.aborted) return;
-        setError(e instanceof Error ? e.message : "Something went wrong while processing.");
+        // Our own errors are written for people; library errors are not, so keep those in the small print.
+        setError(e instanceof VideoError || (e instanceof Error && !/packet|stream|calculator|graph/i.test(e.message))
+          ? e.message
+          : "Something went wrong while analyzing this video. Tap Try again.");
         const info = `${file.type || "unknown type"}, ${(file.size / 1e6).toFixed(1)} MB`;
-        setErrorCode(`${e instanceof VideoError ? e.code : e instanceof Error ? e.name : "unknown"} · ${info}`);
+        setErrorCode(`${e instanceof VideoError ? e.code : e instanceof Error ? e.message.slice(0, 120) : "unknown"} · ${info}`);
         console.error("[processing]", e);
       });
     return () => ctrl.abort();

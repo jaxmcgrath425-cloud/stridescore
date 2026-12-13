@@ -1,5 +1,5 @@
 import appConfig from "../config/app.json";
-import { getLandmarker } from "./landmarker";
+import { getLandmarker, resetLandmarker } from "./landmarker";
 import { withTimeout } from "../lib/timeout";
 import type { Point, PoseFrame, PoseTrack } from "./types";
 
@@ -45,6 +45,12 @@ async function seekTo(video: HTMLVideoElement, t: number) {
     try { await done; return; } catch (e) { if (attempt === 1) throw e; }
   }
 }
+
+/**
+ * MediaPipe's VIDEO mode needs timestamps that only ever increase across the
+ * landmarker's whole life, not per clip. Each run continues after the last one.
+ */
+let lastTimestampMs = 0;
 
 /** Picks the person who appears largest in frame (nearest the camera). */
 function pickMainPerson(people: Point[][]): Point[] | null {
@@ -136,6 +142,7 @@ export async function processVideo(
     const frames: PoseFrame[] = [];
 
     let failedSeeks = 0;
+    const tsBase = lastTimestampMs + 1000;
     for (let i = 0; i <= total; i++) {
       if (signal?.aborted) throw new DOMException("Cancelled", "AbortError");
       const t = Math.min(i * dt, duration - 0.001);
@@ -150,7 +157,9 @@ export async function processVideo(
         continue;
       }
       ctx.drawImage(video, 0, 0, w, h);
-      const result = landmarker.detectForVideo(canvas, Math.round(t * 1000) + 1);
+      const ts = tsBase + Math.round(t * 1000) + i; // +i keeps it strictly increasing
+      lastTimestampMs = ts;
+      const result = landmarker.detectForVideo(canvas, ts);
       const people = result.landmarks.map((p) =>
         p.map((pt) => ({ x: pt.x, y: pt.y, z: pt.z, visibility: pt.visibility ?? 0 })),
       );
@@ -164,6 +173,9 @@ export async function processVideo(
     }
 
     return { frames, width: video.videoWidth, height: video.videoHeight, duration, fps: cfg.sample_fps };
+  } catch (e) {
+    if (!(e instanceof VideoError) && !(e instanceof DOMException && e.name === "AbortError")) resetLandmarker();
+    throw e;
   } finally {
     URL.revokeObjectURL(url);
     video.removeAttribute("src");
