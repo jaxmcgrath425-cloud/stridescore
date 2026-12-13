@@ -13,7 +13,8 @@
     "min_pose_presence_confidence": 0.5,
     "min_tracking_confidence": 0.5,
     "sample_fps": 30,
-    "max_processing_width": 720
+    "max_processing_width": 720,
+    "max_clip_seconds": 12
   },
   "analysis": {
     "_note": "Signal-processing settings (not scoring thresholds). Tune only if step detection misbehaves.",

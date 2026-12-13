@@ -78,7 +78,7 @@ Rating directions:
 ### `src/config/app.json`
 
 - `app`: name, tagline and disclaimer text.
-- `pose`: model path, GPU/CPU delegate, confidences, `sample_fps`, `max_processing_width`, `num_poses` (2, so extra people can be detected).
+- `pose`: model path, GPU/CPU delegate, confidences, `sample_fps`, `max_processing_width`, `num_poses` (2, so extra people can be detected), `max_clip_seconds` (only the first N seconds are analyzed, to keep phone processing short).
 - `quality_gate`: **starter defaults**, to be tuned. `null` disables a check.
 - `feedback`: Claude proxy URL and model name.
 
@@ -90,5 +90,6 @@ Placeholder routines per checkpoint (title, steps, duration, `demo_video`). Real
 
 - 2D only: rear-view angles are affected by camera height and by the walker turning slightly.
 - Heel and toe landmarks are the least precise points in the model, especially with dark shoes or poor light.
-- Processing a 10 second clip takes a while on older phones because every sampled frame is analyzed.
+- Processing takes a while on phones because every sampled frame is analyzed. Only the first `max_clip_seconds` are used.
+- iPhone Safari needs the analysis video element attached to the page and a muted play/pause before it will decode frames; `processVideo.ts` does both, and every wait has a time limit so a failure shows an error instead of hanging.
 - Not medical advice. Stop if anything hurts, and see a professional for ongoing pain.

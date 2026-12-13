@@ -12,6 +12,14 @@ const labels: Record<ProgressInfo["stage"], string> = {
 export default function Processing({ file, onDone, onCancel }: { file: File; onDone: (t: PoseTrack) => void; onCancel: () => void }) {
   const [progress, setProgress] = useState<ProgressInfo>({ stage: "loading-model", fraction: 0 });
   const [error, setError] = useState<string | null>(null);
+  const [attempt, setAttempt] = useState(0);
+  const [started] = useState(() => Date.now());
+  const [now, setNow] = useState(Date.now());
+  useEffect(() => {
+    const id = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(id);
+  }, []);
+  const elapsed = Math.round((now - started) / 1000);
 
   useEffect(() => {
     const ctrl = new AbortController();
@@ -24,7 +32,7 @@ export default function Processing({ file, onDone, onCancel }: { file: File; onD
         setError(e instanceof Error ? e.message : "Something went wrong while processing.");
       });
     return () => ctrl.abort();
-  }, [file, onDone]);
+  }, [file, onDone, attempt]);
 
   const pct = Math.round(progress.fraction * 100);
   const r = 70, c = 2 * Math.PI * r;
@@ -37,7 +45,8 @@ export default function Processing({ file, onDone, onCancel }: { file: File; onD
           <>
             <div className="text-lg font-semibold">We couldn't process that video</div>
             <p className="mt-2 text-sm text-mute">{error}</p>
-            <Button className="mt-8" onClick={onCancel}>Back to start</Button>
+            <Button className="mt-8" onClick={() => { setError(null); setProgress({ stage: "loading-model", fraction: 0 }); setAttempt((a) => a + 1); }}>Try again</Button>
+            <Button variant="ghost" className="mt-3" onClick={onCancel}>Back to start</Button>
           </>
         ) : (
           <>
@@ -56,7 +65,15 @@ export default function Processing({ file, onDone, onCancel }: { file: File; onD
             </div>
             <div className="mt-8 text-lg font-semibold">{labels[progress.stage]}</div>
             <p className="mt-2 max-w-xs text-sm text-mute">
-              Everything runs on this device. Your video is never uploaded.
+              {progress.stage === "loading-model"
+                ? "First time only: downloading about 25 MB. Keep this screen open."
+                : "Everything runs on this device. Your video is never uploaded."}
+            </p>
+            <p className="mt-4 text-xs tabular-nums text-mute/70">
+              {progress.total ? `Frame ${progress.done} of ${progress.total} · ` : ""}
+              {Math.floor(elapsed / 60)}:{String(elapsed % 60).padStart(2, "0")} elapsed
+              {progress.stage === "tracking" && progress.fraction > 0.05 &&
+                ` · about ${left(elapsed / progress.fraction - elapsed)} left`}
             </p>
           </>
         )}
@@ -66,4 +83,8 @@ export default function Processing({ file, onDone, onCancel }: { file: File; onD
       )}
     </div>
   );
+}
+
+function left(sec: number): string {
+  return sec < 60 ? `${Math.max(1, Math.round(sec))}s` : `${Math.ceil(sec / 60)} min`;
 }
