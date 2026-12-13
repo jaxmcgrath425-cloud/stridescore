@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { processVideo, type ProgressInfo } from "../pose/processVideo";
+import { processVideo, VideoError, type ProgressInfo } from "../pose/processVideo";
 import type { PoseTrack } from "../pose/types";
 import { Button, TopBar } from "../components/ui";
 
@@ -12,6 +12,7 @@ const labels: Record<ProgressInfo["stage"], string> = {
 export default function Processing({ file, onDone, onCancel }: { file: File; onDone: (t: PoseTrack) => void; onCancel: () => void }) {
   const [progress, setProgress] = useState<ProgressInfo>({ stage: "loading-model", fraction: 0 });
   const [error, setError] = useState<string | null>(null);
+  const [errorCode, setErrorCode] = useState<string | null>(null);
   const [attempt, setAttempt] = useState(0);
   const [started] = useState(() => Date.now());
   const [now, setNow] = useState(Date.now());
@@ -30,6 +31,9 @@ export default function Processing({ file, onDone, onCancel }: { file: File; onD
       .catch((e: unknown) => {
         if (ctrl.signal.aborted) return;
         setError(e instanceof Error ? e.message : "Something went wrong while processing.");
+        const info = `${file.type || "unknown type"}, ${(file.size / 1e6).toFixed(1)} MB`;
+        setErrorCode(`${e instanceof VideoError ? e.code : e instanceof Error ? e.name : "unknown"} · ${info}`);
+        console.error("[processing]", e);
       });
     return () => ctrl.abort();
   }, [file, onDone, attempt]);
@@ -45,7 +49,8 @@ export default function Processing({ file, onDone, onCancel }: { file: File; onD
           <>
             <div className="text-lg font-semibold">We couldn't process that video</div>
             <p className="mt-2 text-sm text-mute">{error}</p>
-            <Button className="mt-8" onClick={() => { setError(null); setProgress({ stage: "loading-model", fraction: 0 }); setAttempt((a) => a + 1); }}>Try again</Button>
+            {errorCode && <p className="mt-3 break-all font-mono text-[11px] text-mute/60">{errorCode}</p>}
+            <Button className="mt-8" onClick={() => { setError(null); setErrorCode(null); setProgress({ stage: "loading-model", fraction: 0 }); setAttempt((a) => a + 1); }}>Try again</Button>
             <Button variant="ghost" className="mt-3" onClick={onCancel}>Back to start</Button>
           </>
         ) : (

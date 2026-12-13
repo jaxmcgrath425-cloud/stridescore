@@ -10,23 +10,37 @@ export interface ProgressInfo {
   total?: number;
 }
 
+/** Error with a short code shown in small print, so a screenshot tells us what failed. */
+export class VideoError extends Error {
+  constructor(message: string, public code: string) { super(message); }
+}
+
+const READ_FAIL = "This video couldn't be read on this device. Try trimming it to just the walk, or record it in the app.";
+
+function mediaErrorCode(el: HTMLVideoElement): string {
+  return el.error ? `media-${el.error.code}${el.error.message ? `:${el.error.message}` : ""}` : "media-error";
+}
+
 function waitFor(el: HTMLVideoElement, event: string, ms = 20_000): Promise<void> {
   return withTimeout(new Promise<void>((resolve, reject) => {
     const ok = () => { cleanup(); resolve(); };
-    const fail = () => { cleanup(); reject(new Error("Could not read this video.")); };
+    const fail = () => { cleanup(); reject(new VideoError(READ_FAIL, mediaErrorCode(el))); };
     const cleanup = () => {
       el.removeEventListener(event, ok);
       el.removeEventListener("error", fail);
     };
     el.addEventListener(event, ok, { once: true });
     el.addEventListener("error", fail, { once: true });
-  }), ms, "This video couldn't be read on this device. Try recording again, or import it from your library.");
+  }), ms, `${event}-timeout`).catch((e: unknown) => {
+    if (e instanceof VideoError) throw e;
+    throw new VideoError(READ_FAIL, e instanceof Error ? e.message : `${event}-timeout`);
+  });
 }
 
 /** Seeks and waits for the frame. Retries once with a tiny nudge, which unsticks iOS Safari. */
 async function seekTo(video: HTMLVideoElement, t: number) {
   for (let attempt = 0; attempt < 2; attempt++) {
-    const done = waitFor(video, "seeked", 5_000);
+    const done = waitFor(video, "seeked", 8_000);
     video.currentTime = attempt === 0 ? t : t + 0.001;
     try { await done; return; } catch (e) { if (attempt === 1) throw e; }
   }
@@ -83,7 +97,8 @@ export async function processVideo(
   // iOS Safari won't decode frames for a video that isn't in the page, so keep it in, invisibly.
   Object.assign(video.style, { position: "fixed", left: "0", top: "0", width: "2px", height: "2px", opacity: "0", pointerEvents: "none" });
   document.body.appendChild(video);
-  const loaded = waitFor(video, "loadedmetadata");
+  // Library videos can be large (4K, HDR), so give the first load more time.
+  const loaded = waitFor(video, "loadedmetadata", 60_000);
   video.src = url;
   video.load();
 
@@ -91,14 +106,19 @@ export async function processVideo(
     await loaded;
     if (video.readyState < 2) {
       // Nudge iOS into decoding: a muted play/pause is allowed without a tap.
-      const ready = waitFor(video, "loadeddata");
+      const ready = waitFor(video, "loadeddata", 60_000);
       ready.catch(() => undefined);
       await video.play().catch(() => undefined);
       video.pause();
       if (video.readyState < 2) await ready;
     }
+    if (!isFinite(video.duration)) {
+      // Some files only report their length after a bit more loading.
+      await waitFor(video, "durationchange", 10_000).catch(() => undefined);
+    }
     const duration = video.duration;
-    if (!isFinite(duration) || duration <= 0) throw new Error("Could not read the length of this video.");
+    if (!isFinite(duration) || duration <= 0) throw new VideoError(READ_FAIL, `bad-duration:${duration}`);
+    if (!video.videoWidth || !video.videoHeight) throw new VideoError(READ_FAIL, "no-video-track");
 
     const cfg = appConfig.pose;
     const scale = Math.min(1, cfg.max_processing_width / video.videoWidth);
@@ -115,10 +135,20 @@ export async function processVideo(
     const total = Math.floor(span / dt);
     const frames: PoseFrame[] = [];
 
+    let failedSeeks = 0;
     for (let i = 0; i <= total; i++) {
       if (signal?.aborted) throw new DOMException("Cancelled", "AbortError");
       const t = Math.min(i * dt, duration - 0.001);
-      await seekTo(video, t);
+      try {
+        await seekTo(video, t);
+        failedSeeks = 0;
+      } catch (e) {
+        // Skip an unreadable frame rather than fail the whole clip; give up if many in a row fail.
+        if (++failedSeeks >= 8) throw e instanceof VideoError ? new VideoError(e.message, `${e.code}@${t.toFixed(2)}s`) : e;
+        frames.push({ t, landmarks: null, peopleCount: 0, brightness: 0 });
+        onProgress({ stage: "tracking", fraction: (i + 1) / (total + 1), done: i + 1, total: total + 1 });
+        continue;
+      }
       ctx.drawImage(video, 0, 0, w, h);
       const result = landmarker.detectForVideo(canvas, Math.round(t * 1000) + 1);
       const people = result.landmarks.map((p) =>
