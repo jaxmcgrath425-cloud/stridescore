@@ -15,6 +15,24 @@
     "sample_fps": 30,
     "max_processing_width": 720
   },
+  "analysis": {
+    "_note": "Signal-processing settings (not scoring thresholds). Tune only if step detection misbehaves.",
+    "min_landmark_visibility": 0.5,
+    "max_gap_fill_s": 0.2,
+    "smoothing_window_s": 0.1,
+    "stance_speed_fraction": 0.3,
+    "min_stance_s": 0.12,
+    "heel_flick_window_before_toe_off_s": 0.15,
+    "heel_flick_window_after_toe_off_s": 0.1,
+    "mid_stance_fraction": [
+      0.35,
+      0.65
+    ],
+    "aggregation": {
+      "per_leg": "majority",
+      "combine_legs": "worst"
+    }
+  },
   "quality_gate": {
     "_note": "Starter defaults so the gate works on day one. Tune these.",
     "min_person_height_fraction": 0.25,
