@@ -1,0 +1,30 @@
+{
+  "checkpoints": {
+    "heel_flick": {
+      "label": "Heel flick",
+      "measurement": "Sideways heel travel relative to the toe point in the frames before toe-off, as % of hip width. Positive = heel moves outward (away from the body's midline).",
+      "direction": "higher_is_better",
+      "good": null,
+      "partial": null,
+      "unit": "% hip width"
+    },
+    "ankle_support": {
+      "label": "Ankle support",
+      "measurement": "Rear-view angle between the shin line (knee to ankle) and the heel line (ankle to heel) at mid-stance. Negative = ankle caving inward.",
+      "direction": "higher_is_better",
+      "good": null,
+      "partial": null,
+      "unit": "degrees"
+    },
+    "bow": {
+      "label": "Leg bow",
+      "enabled": false,
+      "measurement": "Sideways offset of the knee outside the straight hip-to-ankle line at mid-stance, as % of leg length. Positive = knee outside the line (bowed).",
+      "direction": "higher_is_better",
+      "good": null,
+      "partial": null,
+      "unit": "% leg length"
+    }
+  },
+  "overall_verdict": { "rule": null }
+}

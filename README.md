@@ -1,0 +1,73 @@
+# StrideScore
+
+A phone-first web app that scores walking from a rear-view video, using a personal movement scale **inspired by GOATA principles**. It is an independent project, not affiliated with or endorsed by GOATA, and uses no GOATA logos or marks.
+
+All pose tracking runs on the device in the browser. Raw video is never uploaded.
+
+## Status
+
+| Step | State |
+| --- | --- |
+| Project setup, design system, PWA shell | done |
+| Home, filming guide, record or import | done |
+| On-device pose tracking + landmark overlay replay | done |
+| Smoothing, step detection, measurements, ratings | next |
+| Quality gate | planned |
+| Results, score card, routines, history | planned |
+| Claude feedback proxy | planned |
+| Evaluation tool | planned |
+
+## Setup
+
+Requires Node 20+.
+
+```bash
+npm install        # also copies MediaPipe's WASM runtime into public/mediapipe/wasm
+npm run dev        # http://localhost:5173 (also on your LAN for phone testing)
+npm test           # unit tests
+npm run build      # production build in dist/
+```
+
+Camera recording on iPhone needs HTTPS, so test on a phone through a deployed preview (for example Vercel) rather than a LAN address.
+
+## How it works
+
+`video -> frames -> body points -> smoothing -> per-frame measurements -> per-step ratings -> overall result`
+
+- **Pose model:** MediaPipe Pose Landmarker (`@mediapipe/tasks-vision`), full model, in `public/models/`. It gives 33 landmarks including each **heel** (29, 30) and **toe tip** (31, 32), which the checkpoints need. Apple Vision was ruled out: it only exposes the ankle and doesn't run in a browser.
+- **Frame sampling:** `src/pose/processVideo.ts` seeks through the clip at `pose.sample_fps`, so every sampled frame is processed no matter how fast the device is.
+- **Main person:** when several people are detected, the largest one is tracked and the frame is counted for the quality gate.
+
+## Configuration
+
+All numbers live in JSON. Nothing is hard-coded.
+
+### `src/config/scoring.json`
+
+Checkpoint thresholds. `null` means you haven't supplied a value yet, and the Debug view shows "not configured".
+
+| Checkpoint | Measurement | Unit |
+| --- | --- | --- |
+| `heel_flick` | Sideways heel travel relative to the toe point in the frames before toe-off, normalized by hip width. Positive = heel moves outward. | % hip width |
+| `ankle_support` | Rear-view angle between shin line (knee to ankle) and heel line (ankle to heel) at mid-stance. Negative = ankle caving inward. | degrees |
+| `bow` (beta, `enabled: false`) | Knee's sideways offset outside the straight hip-to-ankle line at mid-stance, normalized by leg length. Positive = bowed. | % leg length |
+
+`direction: "higher_is_better"` means value >= `good` is good, value >= `partial` is partial, anything else is bad. `overall_verdict.rule` is yours to define.
+
+### `src/config/app.json`
+
+- `app`: name, tagline and disclaimer text.
+- `pose`: model path, GPU/CPU delegate, confidences, `sample_fps`, `max_processing_width`, `num_poses` (2, so extra people can be detected).
+- `quality_gate`: **starter defaults**, to be tuned. `null` disables a check.
+- `feedback`: Claude proxy URL and model name.
+
+### `src/config/routines.json`
+
+Placeholder routines per checkpoint (title, steps, duration, `demo_video`). Real content will be supplied and reviewed by a qualified professional.
+
+## Known limitations
+
+- 2D only: rear-view angles are affected by camera height and by the walker turning slightly.
+- Heel and toe landmarks are the least precise points in the model, especially with dark shoes or poor light.
+- Processing a 10 second clip takes a while on older phones because every sampled frame is analyzed.
+- Not medical advice. Stop if anything hurts, and see a professional for ongoing pain.

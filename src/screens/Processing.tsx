@@ -1,0 +1,67 @@
+import { useEffect, useState } from "react";
+import { processVideo, type ProgressInfo } from "../pose/processVideo";
+import type { PoseTrack } from "../pose/types";
+import { Button, TopBar } from "../components/ui";
+
+const labels: Record<ProgressInfo["stage"], string> = {
+  "loading-model": "Loading the body tracker",
+  "reading-video": "Reading your video",
+  tracking: "Tracking heels, ankles and knees",
+};
+
+export default function Processing({ file, onDone, onCancel }: { file: File; onDone: (t: PoseTrack) => void; onCancel: () => void }) {
+  const [progress, setProgress] = useState<ProgressInfo>({ stage: "loading-model", fraction: 0 });
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    const ctrl = new AbortController();
+    processVideo(file, setProgress, ctrl.signal)
+      .then((t) => { if (!ctrl.signal.aborted) onDone(t); })
+      .catch((e: unknown) => {
+        if (ctrl.signal.aborted) return;
+        setError(e instanceof Error ? e.message : "Something went wrong while processing.");
+      });
+    return () => ctrl.abort();
+  }, [file, onDone]);
+
+  const pct = Math.round(progress.fraction * 100);
+  const r = 70, c = 2 * Math.PI * r;
+
+  return (
+    <div className="glow safe-bottom flex min-h-dvh flex-col">
+      <TopBar title="Analyzing" onBack={onCancel} />
+      <div className="flex flex-1 flex-col items-center justify-center px-8 text-center">
+        {error ? (
+          <>
+            <div className="text-lg font-semibold">We couldn't process that video</div>
+            <p className="mt-2 text-sm text-mute">{error}</p>
+            <Button className="mt-8" onClick={onCancel}>Back to start</Button>
+          </>
+        ) : (
+          <>
+            <div className="relative h-44 w-44">
+              <svg viewBox="0 0 160 160" className="h-full w-full -rotate-90">
+                <circle cx="80" cy="80" r={r} fill="none" stroke="#26302c" strokeWidth="10" />
+                <circle
+                  cx="80" cy="80" r={r} fill="none" stroke="#c6ff3d" strokeWidth="10" strokeLinecap="round"
+                  strokeDasharray={c} strokeDashoffset={c * (1 - progress.fraction)}
+                  style={{ transition: "stroke-dashoffset 0.25s ease" }}
+                />
+              </svg>
+              <div className="absolute inset-0 flex flex-col items-center justify-center">
+                <div className="font-display text-4xl font-extrabold tabular-nums">{progress.stage === "tracking" ? `${pct}%` : "…"}</div>
+              </div>
+            </div>
+            <div className="mt-8 text-lg font-semibold">{labels[progress.stage]}</div>
+            <p className="mt-2 max-w-xs text-sm text-mute">
+              Everything runs on this device. Your video is never uploaded.
+            </p>
+          </>
+        )}
+      </div>
+      {!error && (
+        <div className="px-5"><Button variant="ghost" onClick={onCancel}>Cancel</Button></div>
+      )}
+    </div>
+  );
+}

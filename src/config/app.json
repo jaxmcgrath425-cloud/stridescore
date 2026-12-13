@@ -1,0 +1,34 @@
+{
+  "app": {
+    "name": "StrideScore",
+    "tagline": "My walking scale, inspired by GOATA principles",
+    "disclaimer": "An independent personal scale inspired by GOATA principles. Not affiliated with or endorsed by GOATA."
+  },
+  "pose": {
+    "model_path": "models/pose_landmarker_full.task",
+    "wasm_path": "mediapipe/wasm",
+    "delegate": "GPU",
+    "num_poses": 2,
+    "min_pose_detection_confidence": 0.5,
+    "min_pose_presence_confidence": 0.5,
+    "min_tracking_confidence": 0.5,
+    "sample_fps": 30,
+    "max_processing_width": 720
+  },
+  "quality_gate": {
+    "_note": "Starter defaults so the gate works on day one. Tune these.",
+    "min_person_height_fraction": 0.25,
+    "min_landmark_visibility": 0.5,
+    "min_frames_with_feet_visible_fraction": 0.7,
+    "min_mean_brightness": 0.18,
+    "min_sharpness": null,
+    "max_shake": null,
+    "max_frames_with_multiple_people_fraction": 0.1,
+    "min_steps": 4
+  },
+  "feedback": {
+    "enabled": false,
+    "proxy_url": "/api/feedback",
+    "model": "claude-sonnet-5-5"
+  }
+}
